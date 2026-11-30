@@ -1,0 +1,148 @@
+// lib/i18n/translations.ts
+// Dictionnaire de traductions AR/FR pour PIXORA
+
+export const translations = {
+  fr: {
+    // ─ Auth ──────────────────────────────────────────────────
+    'auth.login.title': 'Connexion',
+    'auth.login.subtitle': 'Accédez à votre espace PIXORA',
+    'auth.login.email': 'Adresse e-mail',
+    'auth.login.password': 'Mot de passe',
+    'auth.login.submit': 'Se connecter',
+    'auth.login.forgot': 'Mot de passe oublié ?',
+    'auth.login.no_account': "Pas encore de compte ?",
+    'auth.login.register_link': "Créer un compte",
+    'auth.login.error': 'Email ou mot de passe incorrect',
+
+    'auth.register.title': 'Créer un compte',
+    'auth.register.subtitle': 'Lancez votre boutique sur PIXORA',
+    'auth.register.full_name': 'Nom complet',
+    'auth.register.email': 'Adresse e-mail',
+    'auth.register.password': 'Mot de passe',
+    'auth.register.password_confirm': 'Confirmer le mot de passe',
+    'auth.register.submit': 'Créer mon compte',
+    'auth.register.has_account': 'Déjà un compte ?',
+    'auth.register.login_link': 'Se connecter',
+    'auth.register.error_match': 'Les mots de passe ne correspondent pas',
+    'auth.register.success': 'Compte créé ! Vérifiez votre e-mail.',
+
+    'auth.forgot.title': 'Réinitialiser le mot de passe',
+    'auth.forgot.subtitle': 'Entrez votre e-mail pour recevoir un lien',
+    'auth.forgot.submit': 'Envoyer le lien',
+    'auth.forgot.success': 'Lien envoyé ! Vérifiez votre e-mail.',
+    'auth.forgot.back': 'Retour à la connexion',
+
+    // ─ Onboarding ────────────────────────────────────────────
+    'onboarding.title': 'Créer votre boutique',
+    'onboarding.subtitle': 'Quelques informations pour commencer',
+    'onboarding.store_name': 'Nom de la boutique',
+    'onboarding.store_name_ar': 'Nom en arabe (optionnel)',
+    'onboarding.phone': 'Téléphone',
+    'onboarding.city': 'Ville',
+    'onboarding.lang': 'Langue principale',
+    'onboarding.lang_fr': 'Français',
+    'onboarding.lang_ar': 'العربية',
+    'onboarding.submit': 'Créer la boutique',
+    'onboarding.skip': 'Passer pour l\'instant',
+
+    // ─ Navigation ─────────────────────────────────────────────
+    'nav.dashboard': 'Tableau de bord',
+    'nav.products': 'Produits',
+    'nav.inventory': 'Stock',
+    'nav.pos': 'Caisse (POS)',
+    'nav.sales': 'Ventes',
+    'nav.purchases': 'Achats',
+    'nav.customers': 'Clients',
+    'nav.suppliers': 'Fournisseurs',
+    'nav.expenses': 'Dépenses',
+    'nav.documents': 'Documents',
+    'nav.reports': 'Rapports',
+    'nav.settings': 'Paramètres',
+    'nav.logout': 'Déconnexion',
+
+    // ─ Commun ─────────────────────────────────────────────────
+    'common.save': 'Enregistrer',
+    'common.cancel': 'Annuler',
+    'common.delete': 'Supprimer',
+    'common.edit': 'Modifier',
+    'common.search': 'Rechercher...',
+    'common.loading': 'Chargement...',
+    'common.error': 'Une erreur est survenue',
+    'common.success': 'Opération réussie',
+    'common.required': 'Ce champ est requis',
+    'common.tnd': 'TND',
+  },
+  ar: {
+    // ─ Auth ──────────────────────────────────────────────────
+    'auth.login.title': 'تسجيل الدخول',
+    'auth.login.subtitle': 'ادخل إلى فضاء PIXORA الخاص بك',
+    'auth.login.email': 'البريد الإلكتروني',
+    'auth.login.password': 'كلمة المرور',
+    'auth.login.submit': 'تسجيل الدخول',
+    'auth.login.forgot': 'نسيت كلمة المرور؟',
+    'auth.login.no_account': 'ليس لديك حساب؟',
+    'auth.login.register_link': 'إنشاء حساب',
+    'auth.login.error': 'البريد الإلكتروني أو كلمة المرور غير صحيحة',
+
+    'auth.register.title': 'إنشاء حساب',
+    'auth.register.subtitle': 'أطلق متجرك على PIXORA',
+    'auth.register.full_name': 'الاسم الكامل',
+    'auth.register.email': 'البريد الإلكتروني',
+    'auth.register.password': 'كلمة المرور',
+    'auth.register.password_confirm': 'تأكيد كلمة المرور',
+    'auth.register.submit': 'إنشاء حسابي',
+    'auth.register.has_account': 'لديك حساب بالفعل؟',
+    'auth.register.login_link': 'تسجيل الدخول',
+    'auth.register.error_match': 'كلمتا المرور غير متطابقتين',
+    'auth.register.success': 'تم إنشاء الحساب! تحقق من بريدك الإلكتروني.',
+
+    'auth.forgot.title': 'إعادة تعيين كلمة المرور',
+    'auth.forgot.subtitle': 'أدخل بريدك الإلكتروني لاستلام رابط إعادة التعيين',
+    'auth.forgot.submit': 'إرسال الرابط',
+    'auth.forgot.success': 'تم إرسال الرابط! تحقق من بريدك الإلكتروني.',
+    'auth.forgot.back': 'العودة إلى تسجيل الدخول',
+
+    // ─ Onboarding ────────────────────────────────────────────
+    'onboarding.title': 'إنشاء متجرك',
+    'onboarding.subtitle': 'بعض المعلومات للبدء',
+    'onboarding.store_name': 'اسم المتجر',
+    'onboarding.store_name_ar': 'الاسم بالعربية (اختياري)',
+    'onboarding.phone': 'الهاتف',
+    'onboarding.city': 'المدينة',
+    'onboarding.lang': 'اللغة الرئيسية',
+    'onboarding.lang_fr': 'Français',
+    'onboarding.lang_ar': 'العربية',
+    'onboarding.submit': 'إنشاء المتجر',
+    'onboarding.skip': 'تخطي في الوقت الحالي',
+
+    // ─ Navigation ─────────────────────────────────────────────
+    'nav.dashboard': 'لوحة القيادة',
+    'nav.products': 'المنتجات',
+    'nav.inventory': 'المخزون',
+    'nav.pos': 'نقطة البيع',
+    'nav.sales': 'المبيعات',
+    'nav.purchases': 'المشتريات',
+    'nav.customers': 'العملاء',
+    'nav.suppliers': 'الموردون',
+    'nav.expenses': 'المصاريف',
+    'nav.documents': 'الوثائق',
+    'nav.reports': 'التقارير',
+    'nav.settings': 'الإعدادات',
+    'nav.logout': 'تسجيل الخروج',
+
+    // ─ Commun ─────────────────────────────────────────────────
+    'common.save': 'حفظ',
+    'common.cancel': 'إلغاء',
+    'common.delete': 'حذف',
+    'common.edit': 'تعديل',
+    'common.search': 'بحث...',
+    'common.loading': 'جارٍ التحميل...',
+    'common.error': 'حدث خطأ',
+    'common.success': 'تمت العملية بنجاح',
+    'common.required': 'هذا الحقل مطلوب',
+    'common.tnd': 'د.ت',
+  },
+} as const
+
+export type TranslationKey = keyof typeof translations.fr
+export type Lang = 'ar' | 'fr'
