@@ -28,6 +28,7 @@ export interface ReportSaleRow {
 }
 
 export interface ReportSaleLineRow {
+  id: string
   sale_id: string
   product_id: string | null
   description: string | null
@@ -35,6 +36,22 @@ export interface ReportSaleLineRow {
   unit_price: number
   unit_cost: number | null
   line_total: number
+}
+
+export interface ReportSaleReturnRow {
+  id: string
+  sale_id: string
+  total_amount: number
+  refund_method: PaymentMethod
+  created_at: string
+}
+
+export interface ReportSaleReturnItemRow {
+  return_id: string
+  sale_item_id: string
+  product_id: string
+  quantity: number
+  subtotal: number
 }
 
 export interface ReportPaymentRow {
@@ -74,6 +91,8 @@ interface ReportsManagerProps {
   expenses: ReportExpenseRow[]
   expenseCategories: ReportExpenseCategoryRow[]
   products: ReportProductRow[]
+  saleReturns: ReportSaleReturnRow[]
+  saleReturnItems: ReportSaleReturnItemRow[]
 }
 
 type PeriodPreset = 'today' | 'week' | 'month' | 'custom'
@@ -107,6 +126,8 @@ export function ReportsManager({
   expenses,
   expenseCategories,
   products,
+  saleReturns,
+  saleReturnItems,
 }: ReportsManagerProps) {
   const { t, lang, isRTL, dir } = useLang()
 
@@ -153,20 +174,33 @@ export function ReportsManager({
       return true
     })
 
-    const totalSales = matchingSales.reduce((acc, s) => acc + Number(s.total_amount), 0)
+    const matchingReturns = saleReturns.filter((r) => {
+      const day = r.created_at.slice(0, 10)
+      if (dateFrom && day < dateFrom) return false
+      if (dateTo && day > dateTo) return false
+      return true
+    })
+    const matchingReturnIds = new Set(matchingReturns.map((r) => r.id))
+
+    const grossSales = matchingSales.reduce((acc, s) => acc + Number(s.total_amount), 0)
+    const totalReturns = matchingReturns.reduce((acc, r) => acc + Number(r.total_amount), 0)
+    const totalSales = Math.max(grossSales - totalReturns, 0)
     const totalExpenses = matchingExpenses.reduce((acc, e) => acc + Number(e.amount), 0)
 
-    // COGS & Top produits
+    // COGS & Top produits (nets des retours)
     let cogs = 0
+    const lineUnitCostMap = new Map<string, number>()
     const productAgg = new Map<
       string,
       { name: string; qty: number; revenue: number; cost: number }
     >()
 
     for (const line of saleLines) {
-      if (!matchingSaleIds.has(line.sale_id)) continue
       const prod = line.product_id ? productMap.get(line.product_id) : undefined
       const unitCost = Number(line.unit_cost ?? prod?.purchase_price ?? 0)
+      lineUnitCostMap.set(line.id, unitCost)
+
+      if (!matchingSaleIds.has(line.sale_id)) continue
       const qty = Number(line.quantity)
       const lineCost = unitCost * qty
       const lineRev = Number(line.line_total)
@@ -191,7 +225,27 @@ export function ReportsManager({
       productAgg.set(key, existing)
     }
 
+    for (const rItem of saleReturnItems) {
+      if (!matchingReturnIds.has(rItem.return_id)) continue
+      const prod = productMap.get(rItem.product_id)
+      const unitCost = Number(
+        lineUnitCostMap.get(rItem.sale_item_id) ?? prod?.purchase_price ?? 0
+      )
+      const retQty = Number(rItem.quantity)
+      const retCost = unitCost * retQty
+      const retSub = Number(rItem.subtotal)
+      cogs = Math.max(cogs - retCost, 0)
+
+      const existing = productAgg.get(rItem.product_id)
+      if (existing) {
+        existing.qty = Math.max(existing.qty - retQty, 0)
+        existing.revenue = Math.max(existing.revenue - retSub, 0)
+        existing.cost = Math.max(existing.cost - retCost, 0)
+      }
+    }
+
     const topProducts = Array.from(productAgg.values())
+      .filter((p) => p.qty > 0 || p.revenue > 0)
       .sort((a, b) => b.revenue - a.revenue)
       .slice(0, 10)
 
@@ -258,6 +312,12 @@ export function ReportsManager({
       entry.sales += Number(s.total_amount)
       dailyMap.set(day, entry)
     }
+    for (const r of matchingReturns) {
+      const day = r.created_at.slice(0, 10)
+      const entry = dailyMap.get(day) ?? { sales: 0, expenses: 0 }
+      entry.sales = Math.max(entry.sales - Number(r.total_amount), 0)
+      dailyMap.set(day, entry)
+    }
     for (const e of matchingExpenses) {
       const day = e.expense_date.slice(0, 10)
       const entry = dailyMap.get(day) ?? { sales: 0, expenses: 0 }
@@ -280,6 +340,8 @@ export function ReportsManager({
     )
 
     return {
+      grossSales,
+      totalReturns,
       totalSales,
       cogs,
       totalExpenses,
@@ -290,7 +352,7 @@ export function ReportsManager({
       dailySeries,
       maxDailyVal,
     }
-  }, [sales, saleLines, salePayments, expenses, dateFrom, dateTo, productMap, expCatMap, isRTL, t])
+  }, [sales, saleLines, salePayments, expenses, saleReturns, saleReturnItems, dateFrom, dateTo, productMap, expCatMap, isRTL, t])
 
   const locale = lang === 'ar' ? 'ar-TN' : 'fr-FR'
 
@@ -298,6 +360,14 @@ export function ReportsManager({
     const wb = XLSX.utils.book_new()
 
     const summaryRows = [
+      {
+        [t('documents.col.title')]: t('reports.kpi.gross_sales'),
+        [t('common.tnd')]: Number(report.grossSales.toFixed(3)),
+      },
+      {
+        [t('documents.col.title')]: t('reports.kpi.returns'),
+        [t('common.tnd')]: Number(report.totalReturns.toFixed(3)),
+      },
       {
         [t('documents.col.title')]: t('reports.kpi.sales'),
         [t('common.tnd')]: Number(report.totalSales.toFixed(3)),
@@ -424,6 +494,11 @@ export function ReportsManager({
           <p className="mt-2 text-xl font-bold text-gray-900 tabular-nums">
             {formatTND(report.totalSales, lang)}
           </p>
+          {report.totalReturns > 0 && (
+            <p className="text-[11px] text-amber-700 mt-1 tabular-nums">
+              {t('reports.kpi.returns')}: -{formatTND(report.totalReturns, lang)}
+            </p>
+          )}
         </div>
 
         <div className="bg-white rounded-2xl border border-gray-100 p-4 shadow-xs">

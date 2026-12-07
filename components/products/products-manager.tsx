@@ -154,6 +154,14 @@ export function ProductsManager({
       .eq('store_id', storeId)
 
     if (!error) {
+      if (product.image_url) {
+        const marker = '/product-images/'
+        const idx = product.image_url.indexOf(marker)
+        if (idx !== -1) {
+          const path = decodeURIComponent(product.image_url.slice(idx + marker.length).split('?')[0])
+          await supabase.storage.from('product-images').remove([path])
+        }
+      }
       setBusyDeleteId(null)
       setProducts((prev) => prev.filter((p) => p.id !== product.id))
       setFeedback({ type: 'success', text: t('products.deleted') })
@@ -398,14 +406,30 @@ export function ProductsManager({
                       )}
                     >
                       <td className="py-3.5 px-4">
-                        <p className="font-medium text-gray-900">
-                          {getLocalizedProductName(p, lang)}
-                        </p>
-                        {(p.name_ar || p.name_fr) && (
-                          <p className="text-xs text-gray-400">
-                            {lang === 'ar' ? p.name_fr || p.name : p.name_ar || ''}
-                          </p>
-                        )}
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl overflow-hidden bg-gray-100 border border-gray-200/80 shrink-0 flex items-center justify-center">
+                            {p.image_url ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={p.image_url}
+                                alt={getLocalizedProductName(p, lang)}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <Package size={18} className="text-gray-400" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-medium text-gray-900">
+                              {getLocalizedProductName(p, lang)}
+                            </p>
+                            {(p.name_ar || p.name_fr) && (
+                              <p className="text-xs text-gray-400">
+                                {lang === 'ar' ? p.name_fr || p.name : p.name_ar || ''}
+                              </p>
+                            )}
+                          </div>
+                        </div>
                       </td>
 
                       <td className="py-3.5 px-4">

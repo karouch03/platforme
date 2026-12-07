@@ -11,6 +11,8 @@ import {
   type ReportPaymentRow,
   type ReportProductRow,
   type ReportSaleLineRow,
+  type ReportSaleReturnItemRow,
+  type ReportSaleReturnRow,
   type ReportSaleRow,
 } from '@/components/reports/reports-manager'
 
@@ -35,6 +37,8 @@ async function ReportsContent() {
     { data: expensesData },
     { data: categoriesData },
     { data: productsData },
+    { data: returnsData },
+    { data: returnItemsData },
   ] = await Promise.all([
     supabase
       .from('sales')
@@ -44,7 +48,7 @@ async function ReportsContent() {
       .limit(2000),
     supabase
       .from('sale_lines')
-      .select('sale_id, product_id, description, quantity, unit_price, unit_cost, line_total')
+      .select('id, sale_id, product_id, description, quantity, unit_price, unit_cost, line_total')
       .eq('store_id', ctx.store.id)
       .limit(5000),
     supabase
@@ -66,6 +70,17 @@ async function ReportsContent() {
       .from('products')
       .select('id, name, name_ar, name_fr, purchase_price')
       .eq('store_id', ctx.store.id),
+    supabase
+      .from('sale_returns')
+      .select('id, sale_id, total_amount, refund_method, created_at')
+      .eq('store_id', ctx.store.id)
+      .order('created_at', { ascending: false })
+      .limit(2000),
+    supabase
+      .from('sale_return_items')
+      .select('return_id, sale_item_id, product_id, quantity, subtotal')
+      .eq('store_id', ctx.store.id)
+      .limit(5000),
   ])
 
   return (
@@ -76,6 +91,8 @@ async function ReportsContent() {
       expenses={(expensesData ?? []) as ReportExpenseRow[]}
       expenseCategories={(categoriesData ?? []) as ReportExpenseCategoryRow[]}
       products={(productsData ?? []) as ReportProductRow[]}
+      saleReturns={(returnsData ?? []) as ReportSaleReturnRow[]}
+      saleReturnItems={(returnItemsData ?? []) as ReportSaleReturnItemRow[]}
     />
   )
 }

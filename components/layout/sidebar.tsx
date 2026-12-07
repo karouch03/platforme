@@ -18,6 +18,7 @@ import {
   Zap,
   ChevronRight,
   X,
+  RotateCcw,
 } from 'lucide-react'
 import { useLang } from '@/lib/i18n/use-lang'
 import { cn } from '@/lib/utils'
@@ -45,6 +46,7 @@ const navItems: NavItem[] = [
   { href: '/products', labelKey: 'nav.products', icon: <Package size={18} />, roles: ['owner', 'manager', 'cashier', 'accountant', 'viewer', 'super_admin'] },
   { href: '/inventory', labelKey: 'nav.inventory', icon: <Warehouse size={18} />, roles: ['owner', 'manager', 'cashier', 'accountant', 'viewer', 'super_admin'] },
   { href: '/sales', labelKey: 'nav.sales', icon: <ShoppingCart size={18} />, roles: ['owner', 'manager', 'cashier', 'accountant', 'viewer', 'super_admin'] },
+  { href: '/returns', labelKey: 'nav.returns', icon: <RotateCcw size={18} />, roles: ['owner', 'manager', 'cashier', 'accountant', 'super_admin'] },
   { href: '/purchases', labelKey: 'nav.purchases', icon: <Receipt size={18} />, roles: ['owner', 'manager', 'accountant', 'viewer', 'super_admin'] },
   { href: '/customers', labelKey: 'nav.customers', icon: <Users size={18} />, roles: ['owner', 'manager', 'cashier', 'accountant', 'viewer', 'super_admin'] },
   { href: '/suppliers', labelKey: 'nav.suppliers', icon: <Truck size={18} />, roles: ['owner', 'manager', 'accountant', 'viewer', 'super_admin'] },

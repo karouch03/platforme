@@ -3,6 +3,7 @@
 // Historique des ventes : KPIs, filtres, tableau, détails et réimpression ticket
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   Banknote,
   Calendar,
@@ -17,6 +18,10 @@ import {
 import { useLang } from '@/lib/i18n/use-lang'
 import { cn, formatTND } from '@/lib/utils'
 import { SaleDetailsModal } from '@/components/sales/sale-details-modal'
+import {
+  ReturnFormModal,
+  type ReturnableSaleOption,
+} from '@/components/returns/return-form-modal'
 import {
   PosReceiptModal,
   type PosReceiptData,
@@ -82,6 +87,7 @@ export function SalesManager({
   cashiers,
   canUsePos,
 }: SalesManagerProps) {
+  const router = useRouter()
   const { t, lang, dir } = useLang()
 
   const [search, setSearch] = useState('')
@@ -92,6 +98,8 @@ export function SalesManager({
 
   const [selectedSale, setSelectedSale] = useState<Sale | null>(null)
   const [receiptData, setReceiptData] = useState<PosReceiptData | null>(null)
+  const [returnTarget, setReturnTarget] = useState<ReturnableSaleOption | null>(null)
+  const [returnFeedback, setReturnFeedback] = useState<string | null>(null)
 
   const customerMap = useMemo(() => {
     const map = new Map<string, SalesCustomerRef>()
@@ -224,6 +232,12 @@ export function SalesManager({
           </Link>
         )}
       </div>
+
+      {returnFeedback && (
+        <div className="rounded-xl px-4 py-3 text-sm border bg-emerald-50 border-emerald-200 text-emerald-800">
+          {returnFeedback}
+        </div>
+      )}
 
       {/* KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -483,8 +497,35 @@ export function SalesManager({
             ? (cashierMap.get(selectedSale.created_by) ?? '—')
             : '—'
         }
+        canReturn={canUsePos}
         onClose={() => setSelectedSale(null)}
         onPrintReceipt={handlePrintReceipt}
+        onCreateReturn={(sale) => {
+          setSelectedSale(null)
+          setReturnTarget({
+            id: sale.id,
+            sale_number: sale.sale_number,
+            sale_date: sale.sale_date,
+            customer_id: sale.customer_id,
+            customer_name: sale.customer_id
+              ? (customerMap.get(sale.customer_id)?.name ?? null)
+              : null,
+            total_amount: Number(sale.total_amount),
+            payment_status: sale.payment_status,
+          })
+        }}
+      />
+
+      {/* Modale retour depuis vente */}
+      <ReturnFormModal
+        open={Boolean(returnTarget)}
+        onClose={() => setReturnTarget(null)}
+        storeId={storeId}
+        initialSale={returnTarget}
+        onCreated={() => {
+          setReturnFeedback(t('returns.created_ok'))
+          router.refresh()
+        }}
       />
 
       {/* Modale réimpression ticket */}

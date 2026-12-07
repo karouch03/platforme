@@ -2,7 +2,7 @@
 // components/sales/sale-details-modal.tsx
 // Modale de consultation des détails d'une vente (lignes vendues, paiements et réimpression ticket)
 import { useEffect, useState } from 'react'
-import { Loader2, Printer, Receipt, X } from 'lucide-react'
+import { Loader2, Printer, Receipt, RotateCcw, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useLang } from '@/lib/i18n/use-lang'
 import { cn, formatTND } from '@/lib/utils'
@@ -14,8 +14,10 @@ interface SaleDetailsModalProps {
   storeId: string
   customerName: string | null
   cashierName: string
+  canReturn?: boolean
   onClose: () => void
   onPrintReceipt: (sale: Sale, lines: SaleLine[], payments: SalePayment[]) => void
+  onCreateReturn?: (sale: Sale) => void
 }
 
 const STATUS_BADGE_STYLES: Record<PaymentStatus, string> = {
@@ -29,8 +31,10 @@ export function SaleDetailsModal({
   storeId,
   customerName,
   cashierName,
+  canReturn = false,
   onClose,
   onPrintReceipt,
+  onCreateReturn,
 }: SaleDetailsModalProps) {
   const supabase = createClient()
   const { t, lang, dir } = useLang()
@@ -304,7 +308,18 @@ export function SaleDetailsModal({
         </div>
 
         {/* Pied de modale */}
-        <div className="flex items-center justify-end gap-2.5 px-6 py-4 border-t border-gray-100 bg-gray-50/70">
+        <div className="flex flex-wrap items-center justify-end gap-2.5 px-6 py-4 border-t border-gray-100 bg-gray-50/70">
+          {canReturn && onCreateReturn && (
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={() => onCreateReturn(sale)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-amber-700 bg-amber-50 border border-amber-200 hover:bg-amber-100 disabled:opacity-50 me-auto"
+            >
+              <RotateCcw size={15} />
+              <span>{t('returns.create_from_sale')}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}

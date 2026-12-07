@@ -1008,6 +1008,106 @@ export interface Database {
           }
         ]
       }
+      sale_returns: {
+        Row: {
+          id: string
+          store_id: string
+          sale_id: string
+          customer_id: string | null
+          return_number: string
+          reason: string | null
+          refund_method: PaymentMethod
+          total_amount: number
+          notes: string | null
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          store_id: string
+          sale_id: string
+          customer_id?: string | null
+          return_number: string
+          reason?: string | null
+          refund_method?: PaymentMethod
+          total_amount?: number
+          notes?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: Record<string, never>
+        Relationships: [
+          {
+            foreignKeyName: 'sale_returns_store_id_fkey'
+            columns: ['store_id']
+            isOneToOne: false
+            referencedRelation: 'stores'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'sale_returns_sale_id_fkey'
+            columns: ['sale_id']
+            isOneToOne: false
+            referencedRelation: 'sales'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'sale_returns_customer_id_fkey'
+            columns: ['customer_id']
+            isOneToOne: false
+            referencedRelation: 'customers'
+            referencedColumns: ['id']
+          }
+        ]
+      }
+      sale_return_items: {
+        Row: {
+          id: string
+          return_id: string
+          store_id: string
+          sale_item_id: string
+          product_id: string
+          quantity: number
+          unit_price: number
+          subtotal: number
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          return_id: string
+          store_id: string
+          sale_item_id: string
+          product_id: string
+          quantity: number
+          unit_price: number
+          subtotal: number
+          created_at?: string
+        }
+        Update: Record<string, never>
+        Relationships: [
+          {
+            foreignKeyName: 'sale_return_items_return_id_fkey'
+            columns: ['return_id']
+            isOneToOne: false
+            referencedRelation: 'sale_returns'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'sale_return_items_sale_item_id_fkey'
+            columns: ['sale_item_id']
+            isOneToOne: false
+            referencedRelation: 'sale_lines'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'sale_return_items_product_id_fkey'
+            columns: ['product_id']
+            isOneToOne: false
+            referencedRelation: 'products'
+            referencedColumns: ['id']
+          }
+        ]
+      }
       expense_categories: {
         Row: {
           id: string
@@ -1370,6 +1470,17 @@ export interface Database {
         Args: { p_draft_id: string }
         Returns: Json
       }
+      process_sale_return: {
+        Args: {
+          p_store_id: string
+          p_sale_id: string
+          p_items: Json
+          p_refund_method?: PaymentMethod
+          p_reason?: string | null
+          p_notes?: string | null
+        }
+        Returns: Json
+      }
     }
     Enums: {
       app_lang: AppLang
@@ -1416,6 +1527,8 @@ export type Sale = Tables<'sales'>
 export type SaleLine = Tables<'sale_lines'>
 export type SalePayment = Tables<'sale_payments'>
 export type CustomerPayment = Tables<'customer_payments'>
+export type SaleReturn = Tables<'sale_returns'>
+export type SaleReturnItem = Tables<'sale_return_items'>
 export type ExpenseCategory = Tables<'expense_categories'>
 export type Expense = Tables<'expenses'>
 export type DocumentRecord = Tables<'documents'>

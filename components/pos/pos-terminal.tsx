@@ -18,6 +18,7 @@ import {
   Building2,
   FileCheck2,
   Clock,
+  Package,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useLang } from '@/lib/i18n/use-lang'
@@ -392,28 +393,41 @@ export function PosTerminal({
                   disabled={out || maxed}
                   onClick={() => addToCart(p)}
                   className={cn(
-                    'text-start bg-white rounded-2xl border p-3.5 shadow-xs transition-all flex flex-col justify-between gap-2.5',
+                    'text-start bg-white rounded-2xl border p-3 shadow-xs transition-all flex flex-col justify-between gap-2.5',
                     out || maxed
                       ? 'opacity-50 cursor-not-allowed border-gray-100'
                       : 'border-gray-100 hover:border-indigo-400 hover:shadow-sm active:scale-[0.98]'
                   )}
                 >
-                  <div>
-                    <div className="flex items-start justify-between gap-1">
-                      <p className="font-semibold text-sm text-gray-900 line-clamp-2">
-                        {getLocalizedProductName(p, lang)}
-                      </p>
+                  <div className="space-y-2">
+                    <div className="relative h-28 w-full rounded-xl overflow-hidden bg-gray-50 border border-gray-100 flex items-center justify-center">
+                      {p.image_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={p.image_url}
+                          alt={getLocalizedProductName(p, lang)}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Package size={28} className="text-gray-300" />
+                      )}
                       {inCart > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-bold shrink-0">
+                        <span className="absolute top-1.5 end-1.5 px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-bold shadow-xs">
                           {inCart}
                         </span>
                       )}
                     </div>
-                    {(p.barcode || p.sku) && (
-                      <p className="text-[11px] text-gray-400 font-mono mt-1 truncate" dir="ltr">
-                        {p.barcode || p.sku}
+
+                    <div>
+                      <p className="font-semibold text-sm text-gray-900 line-clamp-2">
+                        {getLocalizedProductName(p, lang)}
                       </p>
-                    )}
+                      {(p.barcode || p.sku) && (
+                        <p className="text-[11px] text-gray-400 font-mono mt-0.5 truncate" dir="ltr">
+                          {p.barcode || p.sku}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex items-end justify-between gap-1 pt-1 border-t border-gray-50">
@@ -497,7 +511,19 @@ export function PosTerminal({
               const unitPrice = Number(item.product.selling_price)
               const lineTotal = item.quantity * unitPrice
               return (
-                <div key={item.product.id} className="p-3 flex items-center justify-between gap-2">
+                <div key={item.product.id} className="p-3 flex items-center justify-between gap-2.5">
+                  <div className="w-10 h-10 rounded-lg overflow-hidden bg-gray-50 border border-gray-100 shrink-0 flex items-center justify-center">
+                    {item.product.image_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={item.product.image_url}
+                        alt={getLocalizedProductName(item.product, lang)}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <Package size={16} className="text-gray-300" />
+                    )}
+                  </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-gray-900 truncate">
                       {getLocalizedProductName(item.product, lang)}

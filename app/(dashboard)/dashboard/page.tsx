@@ -23,7 +23,7 @@ async function DashboardContent() {
   const thirtyDaysAgo = thirtyDaysAgoDate.toISOString().split('T')[0]
   const minSalesDate = monthStart < thirtyDaysAgo ? monthStart : thirtyDaysAgo
 
-  const [salesRes, expensesRes, productsRes, customersRes] = await Promise.all([
+  const [salesRes, expensesRes, productsRes, customersRes, returnsRes] = await Promise.all([
     supabase
       .from('sales')
       .select('id, sale_number, sale_date, customer_id, total_amount, payment_status')
@@ -43,12 +43,19 @@ async function DashboardContent() {
       .eq('is_active', true)
       .order('quantity', { ascending: true }),
     supabase.from('customers').select('id, name').eq('store_id', storeId),
+    supabase
+      .from('sale_returns')
+      .select('id, total_amount, created_at')
+      .eq('store_id', storeId)
+      .gte('created_at', minSalesDate)
+      .limit(500),
   ])
 
   const sales = salesRes.data ?? []
   const expenses = expensesRes.data ?? []
   const products = productsRes.data ?? []
   const customers = customersRes.data ?? []
+  const saleReturns = returnsRes.data ?? []
 
   const customerMap = new Map<string, string>()
   for (const c of customers) customerMap.set(c.id, c.name)
@@ -77,6 +84,20 @@ async function DashboardContent() {
     if (day >= monthStart) monthSales += total
     if (day >= thirtyDaysAgo) last30SaleIds.push(s.id)
   }
+
+  let todayReturns = 0
+  let monthReturns = 0
+  const last30ReturnIds: string[] = []
+  for (const r of saleReturns) {
+    const day = r.created_at.slice(0, 10)
+    const amt = Number(r.total_amount ?? 0)
+    if (day === today) todayReturns += amt
+    if (day >= monthStart) monthReturns += amt
+    if (day >= thirtyDaysAgo) last30ReturnIds.push(r.id)
+  }
+
+  todaySales = Math.max(todaySales - todayReturns, 0)
+  monthSales = Math.max(monthSales - monthReturns, 0)
 
   let todayExpenses = 0
   let monthExpenses = 0
@@ -107,14 +128,22 @@ async function DashboardContent() {
       unit: p.unit,
     }))
 
-  const { data: linesData } =
+  const [{ data: linesData }, { data: returnItemsData }] = await Promise.all([
     last30SaleIds.length > 0
-      ? await supabase
+      ? supabase
           .from('sale_lines')
           .select('product_id, description, quantity, line_total')
           .eq('store_id', storeId)
           .in('sale_id', last30SaleIds)
-      : { data: [] }
+      : Promise.resolve({ data: [] }),
+    last30ReturnIds.length > 0
+      ? supabase
+          .from('sale_return_items')
+          .select('product_id, quantity, subtotal')
+          .eq('store_id', storeId)
+          .in('return_id', last30ReturnIds)
+      : Promise.resolve({ data: [] }),
+  ])
 
   const prodAgg = new Map<string, DashboardTopProductRow>()
   for (const line of linesData ?? []) {
@@ -134,7 +163,16 @@ async function DashboardContent() {
     prodAgg.set(key, existing)
   }
 
+  for (const rItem of returnItemsData ?? []) {
+    const existing = prodAgg.get(rItem.product_id)
+    if (existing) {
+      existing.qty_sold = Math.max(existing.qty_sold - Number(rItem.quantity), 0)
+      existing.revenue = Math.max(existing.revenue - Number(rItem.subtotal), 0)
+    }
+  }
+
   const topProducts = Array.from(prodAgg.values())
+    .filter((p) => p.qty_sold > 0 || p.revenue > 0)
     .sort((a, b) => b.qty_sold - a.qty_sold)
     .slice(0, 5)
 
@@ -144,6 +182,8 @@ async function DashboardContent() {
       isSuperAdmin={ctx.profile.is_super_admin}
       todaySales={todaySales}
       monthSales={monthSales}
+      todayReturns={todayReturns}
+      monthReturns={monthReturns}
       todayExpenses={todayExpenses}
       monthExpenses={monthExpenses}
       lowStockProducts={lowStockProducts}

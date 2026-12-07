@@ -52,6 +52,8 @@ interface DashboardOverviewProps {
   isSuperAdmin: boolean
   todaySales: number
   monthSales: number
+  todayReturns: number
+  monthReturns: number
   todayExpenses: number
   monthExpenses: number
   lowStockProducts: DashboardLowStockRow[]
@@ -70,6 +72,8 @@ export function DashboardOverview({
   isSuperAdmin,
   todaySales,
   monthSales,
+  todayReturns,
+  monthReturns,
   todayExpenses,
   monthExpenses,
   lowStockProducts,
@@ -138,6 +142,11 @@ export function DashboardOverview({
               <p className="text-2xl font-bold text-gray-900 mt-1.5 tabular-nums">
                 {formatTND(todaySales, lang)}
               </p>
+              {todayReturns > 0 && (
+                <p className="text-xs text-amber-700 mt-1 tabular-nums">
+                  {t('dashboard.kpi.returns')}: -{formatTND(todayReturns, lang)}
+                </p>
+              )}
             </div>
             <div className="w-10 h-10 rounded-xl flex items-center justify-center text-emerald-600 bg-emerald-50">
               <TrendingUp size={20} />
@@ -152,6 +161,11 @@ export function DashboardOverview({
               <p className="text-2xl font-bold text-gray-900 mt-1.5 tabular-nums">
                 {formatTND(monthSales, lang)}
               </p>
+              {monthReturns > 0 && (
+                <p className="text-xs text-amber-700 mt-1 tabular-nums">
+                  {t('dashboard.kpi.returns')}: -{formatTND(monthReturns, lang)}
+                </p>
+              )}
             </div>
             <div className="w-10 h-10 rounded-xl flex items-center justify-center text-indigo-600 bg-indigo-50">
               <ShoppingCart size={20} />

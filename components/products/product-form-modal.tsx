@@ -1,9 +1,9 @@
 'use client'
 // components/products/product-form-modal.tsx
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { X, Loader2, Package } from 'lucide-react'
+import { X, Loader2, Package, ImagePlus, Trash2, UploadCloud } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { createProductSchema, type ProductInput } from '@/lib/validations/inventory'
 import { getLocalizedCategoryName } from '@/lib/utils/product-helpers'
@@ -12,6 +12,17 @@ import { cn } from '@/lib/utils'
 import type { Category, Product } from '@/types/database'
 
 const UNITS = ['pcs', 'kg', 'g', 'l', 'ml', 'm', 'box', 'pack']
+const PRODUCT_IMAGES_BUCKET = 'product-images'
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5 Mo
+
+function extractProductImagePath(url: string | null): string | null {
+  if (!url) return null
+  const marker = `/${PRODUCT_IMAGES_BUCKET}/`
+  const idx = url.indexOf(marker)
+  if (idx === -1) return null
+  return decodeURIComponent(url.slice(idx + marker.length).split('?')[0])
+}
 
 interface ProductFormModalProps {
   open: boolean
@@ -32,8 +43,24 @@ export function ProductFormModal({
 }: ProductFormModalProps) {
   const supabase = createClient()
   const { t, lang, dir } = useLang()
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [serverError, setServerError] = useState<string | null>(null)
+  const [isDragging, setIsDragging] = useState(false)
+  const [uploadingImage, setUploadingImage] = useState(false)
+  const [pickedImage, setPickedImage] = useState<{
+    key: string
+    file: File | null
+    objectUrl: string | null
+    removed: boolean
+  } | null>(null)
   const schema = useMemo(() => createProductSchema(lang), [lang])
+
+  useEffect(() => {
+    const url = pickedImage?.objectUrl
+    return () => {
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [pickedImage?.objectUrl])
 
   const {
     register,
@@ -102,8 +129,47 @@ export function ProductFormModal({
     }
   }, [open, product, reset])
 
+  const currentKey = product?.id ?? '__new__'
+  const activePick = pickedImage?.key === currentKey ? pickedImage : null
+  const previewUrl = activePick?.removed
+    ? null
+    : (activePick?.objectUrl ?? product?.image_url ?? null)
+
+  function handleFilePick(file: File | null) {
+    if (!file) return
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setServerError(t('products.image.invalid_type'))
+      return
+    }
+    if (file.size > MAX_IMAGE_SIZE) {
+      setServerError(t('products.image.too_large'))
+      return
+    }
+    setServerError(null)
+    setPickedImage({
+      key: currentKey,
+      file,
+      objectUrl: URL.createObjectURL(file),
+      removed: false,
+    })
+  }
+
+  function handleRemoveImage() {
+    setServerError(null)
+    if (fileInputRef.current) fileInputRef.current.value = ''
+    setPickedImage({
+      key: currentKey,
+      file: null,
+      objectUrl: null,
+      removed: true,
+    })
+  }
+
   function handleClose() {
     setServerError(null)
+    setPickedImage(null)
+    setIsDragging(false)
+    if (fileInputRef.current) fileInputRef.current.value = ''
     onClose()
   }
 
@@ -111,7 +177,37 @@ export function ProductFormModal({
 
   async function onSubmit(data: ProductInput) {
     setServerError(null)
+    let newlyUploadedPath: string | null = null
+
     try {
+      let finalImageUrl: string | null = activePick?.removed
+        ? null
+        : (product?.image_url ?? null)
+
+      if (activePick?.file) {
+        setUploadingImage(true)
+        const safeName = activePick.file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+        const storagePath = `${storeId}/${Date.now()}-${safeName}`
+
+        const { error: uploadErr } = await supabase.storage
+          .from(PRODUCT_IMAGES_BUCKET)
+          .upload(storagePath, activePick.file, {
+            contentType: activePick.file.type,
+            upsert: false,
+          })
+
+        if (uploadErr) {
+          setServerError(uploadErr.message)
+          return
+        }
+
+        newlyUploadedPath = storagePath
+        const { data: pub } = supabase.storage
+          .from(PRODUCT_IMAGES_BUCKET)
+          .getPublicUrl(storagePath)
+        finalImageUrl = pub.publicUrl
+      }
+
       const payload = {
         name: data.name.trim(),
         name_fr: data.name_fr?.trim() || null,
@@ -125,6 +221,7 @@ export function ProductFormModal({
         unit: data.unit.trim() || 'pcs',
         description: data.description?.trim() || null,
         description_ar: data.description_ar?.trim() || null,
+        image_url: finalImageUrl,
         is_available: data.is_available,
         is_active: data.is_active,
       }
@@ -139,9 +236,20 @@ export function ProductFormModal({
           .single()
 
         if (error || !updated) {
+          if (newlyUploadedPath) {
+            await supabase.storage.from(PRODUCT_IMAGES_BUCKET).remove([newlyUploadedPath])
+          }
           setServerError(error?.message ?? t('common.error'))
           return
         }
+
+        if ((activePick?.file || activePick?.removed) && product.image_url) {
+          const oldPath = extractProductImagePath(product.image_url)
+          if (oldPath && oldPath !== newlyUploadedPath) {
+            await supabase.storage.from(PRODUCT_IMAGES_BUCKET).remove([oldPath])
+          }
+        }
+
         onSaved(updated, true)
       } else {
         const { data: created, error } = await supabase
@@ -155,6 +263,9 @@ export function ProductFormModal({
           .single()
 
         if (error || !created) {
+          if (newlyUploadedPath) {
+            await supabase.storage.from(PRODUCT_IMAGES_BUCKET).remove([newlyUploadedPath])
+          }
           setServerError(error?.message ?? t('common.error'))
           return
         }
@@ -162,7 +273,12 @@ export function ProductFormModal({
       }
       handleClose()
     } catch {
+      if (newlyUploadedPath) {
+        await supabase.storage.from(PRODUCT_IMAGES_BUCKET).remove([newlyUploadedPath])
+      }
       setServerError(t('common.error'))
+    } finally {
+      setUploadingImage(false)
     }
   }
 
@@ -196,6 +312,86 @@ export function ProductFormModal({
           noValidate
           className="flex-1 overflow-y-auto p-6 space-y-5"
         >
+          {/* Image du produit */}
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-1.5">
+              {t('products.field.image')}
+            </label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => handleFilePick(e.target.files?.[0] ?? null)}
+              className="hidden"
+            />
+            {previewUrl ? (
+              <div className="flex items-center gap-4 p-3 rounded-xl border border-gray-200 bg-gray-50/70">
+                <div className="w-20 h-20 rounded-xl overflow-hidden bg-white border border-gray-200 shrink-0 flex items-center justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={previewUrl}
+                    alt={product?.name || 'Preview'}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50"
+                  >
+                    <ImagePlus size={14} className="text-indigo-600" />
+                    <span>{t('products.image.change')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRemoveImage}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                  >
+                    <Trash2 size={14} />
+                    <span>{t('products.image.remove')}</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => fileInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    fileInputRef.current?.click()
+                  }
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  setIsDragging(true)
+                }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  setIsDragging(false)
+                  handleFilePick(e.dataTransfer.files?.[0] ?? null)
+                }}
+                className={cn(
+                  'flex flex-col items-center justify-center gap-1.5 px-4 py-5 rounded-xl border-2 border-dashed cursor-pointer transition-colors text-center',
+                  isDragging
+                    ? 'border-indigo-500 bg-indigo-50/50'
+                    : 'border-gray-200 bg-gray-50/60 hover:border-indigo-300 hover:bg-indigo-50/30'
+                )}
+              >
+                <UploadCloud size={24} className="text-indigo-500" />
+                <span className="text-xs font-semibold text-gray-700">
+                  {t('products.image.upload_hint')}
+                </span>
+                <span className="text-[11px] text-gray-400">
+                  {t('products.image.formats')}
+                </span>
+              </div>
+            )}
+          </div>
+
           {/* Libellés bilingues */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
@@ -434,11 +630,13 @@ export function ProductFormModal({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || uploadingImage}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium disabled:opacity-60"
             >
-              {isSubmitting && <Loader2 size={16} className="animate-spin" />}
-              <span>{t('common.save')}</span>
+              {(isSubmitting || uploadingImage) && <Loader2 size={16} className="animate-spin" />}
+              <span>
+                {uploadingImage ? t('products.image.uploading') : t('common.save')}
+              </span>
             </button>
           </div>
         </form>
