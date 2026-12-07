@@ -1,13 +1,13 @@
 // lib/i18n/use-lang.ts
-// Hook léger de traduction — sans bibliothèque externe
+// Hook léger de traduction AR/FR + direction RTL/LTR
 'use client'
 
 import { useCallback } from 'react'
-import { translations, type TranslationKey, type Lang } from './translations'
+import { translations, type TranslationKey } from './translations'
 import { useLangStore } from '@/store/lang-store'
 
 export function useLang() {
-  const { lang } = useLangStore()
+  const { lang, setLang } = useLangStore()
 
   const t = useCallback(
     (key: TranslationKey): string => {
@@ -17,7 +17,7 @@ export function useLang() {
   )
 
   const isRTL = lang === 'ar'
-  const dir   = isRTL ? 'rtl' : 'ltr'
+  const dir = isRTL ? 'rtl' : 'ltr'
 
-  return { t, lang, isRTL, dir }
+  return { t, lang, setLang, isRTL, dir }
 }
